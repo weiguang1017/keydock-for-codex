@@ -2,6 +2,7 @@ mod cli;
 mod codex;
 mod commands;
 mod store;
+mod updates;
 mod validate;
 
 pub const APP_NAME: &str = "Keydock for Codex";
@@ -12,6 +13,9 @@ pub const DEFAULT_CODEX_PROFILE_LABEL: &str = "Codex CLI";
 pub fn run() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
+            updates::app_version,
+            updates::check_for_update,
+            updates::open_update_page,
             commands::list_keys,
             commands::test_draft_key,
             commands::fetch_key_models,

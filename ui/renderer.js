@@ -16,6 +16,9 @@ let editTestActive = 0;
 const tauriInvoke = window.__TAURI__?.core?.invoke || window.__TAURI__?.invoke;
 if (!window.keydock && typeof tauriInvoke === 'function') {
   window.keydock = {
+    appVersion: () => tauriInvoke('app_version'),
+    checkForUpdate: () => tauriInvoke('check_for_update'),
+    openUpdatePage: (tag, page) => tauriInvoke('open_update_page', { tag, page }),
     listKeys: () => tauriInvoke('list_keys'),
     testDraftKey: ({ id, baseUrl, apiKey, model }) => tauriInvoke('test_draft_key', { id, baseUrl, apiKey, model }),
     fetchKeyModels: ({ id, baseUrl, apiKey }) => tauriInvoke('fetch_key_models', { id, baseUrl, apiKey }),
@@ -66,6 +69,20 @@ let startupAutoCheckRunning = false;
 
 const translations = {
   en: {
+    checkUpdates: 'Check for updates',
+    updateChecking: 'Checking for updates…',
+    updateCurrent: 'You’re up to date ({version}).',
+    updateFailed: 'Couldn’t check for updates. Click the version to try again.',
+    updateAvailable: 'Update available',
+    updatePrompt: 'Upgrade from {current} to {latest}?',
+    updateChanges: 'Changes since your version',
+    updateLogFailed: 'Couldn’t load the commit log.',
+    updateLogEmpty: 'No new commits in this comparison.',
+    updateLogPartial: 'Showing {shown} of {total} commits.',
+    viewDiff: 'View full comparison',
+    downloadUpdate: 'Go to download',
+    updateLater: 'Later',
+    updateOpenError: 'Couldn’t open the browser. Please try again.',
     appSubtitle: 'for Codex',
     addApiKey: 'Add API key',
     importKeys: 'Import',
@@ -199,6 +216,20 @@ const translations = {
     cannotDeleteActive: 'The key in use cannot be deleted. Switch to another key first.'
   },
   zh: {
+    checkUpdates: '检查更新',
+    updateChecking: '正在检查更新…',
+    updateCurrent: '当前已是最新版本（{version}）。',
+    updateFailed: '暂时无法检查更新，点击版本号可重试。',
+    updateAvailable: '发现新版本',
+    updatePrompt: '要从 {current} 升级到 {latest} 吗？',
+    updateChanges: '自当前版本以来的更新',
+    updateLogFailed: '暂时无法加载提交日志。',
+    updateLogEmpty: '两个版本之间没有新增提交。',
+    updateLogPartial: '已显示 {shown} 条，共 {total} 条提交。',
+    viewDiff: '查看完整版本差异',
+    downloadUpdate: '前往下载',
+    updateLater: '稍后',
+    updateOpenError: '无法打开浏览器，请重试。',
     appSubtitle: 'for Codex',
     addApiKey: '添加 Key',
     importKeys: '导入',
@@ -332,6 +363,20 @@ const translations = {
     cannotDeleteActive: '当前使用的 Key 不能删除，请先切换到其它 Key。'
   },
   ja: {
+    checkUpdates: '更新を確認',
+    updateChecking: '更新を確認中…',
+    updateCurrent: '最新バージョン（{version}）です。',
+    updateFailed: '更新を確認できませんでした。バージョンをクリックして再試行してください。',
+    updateAvailable: '新しいバージョンがあります',
+    updatePrompt: '{current} から {latest} に更新しますか？',
+    updateChanges: '現在のバージョンからの変更',
+    updateLogFailed: 'コミット履歴を読み込めませんでした。',
+    updateLogEmpty: 'このバージョン間に新しいコミットはありません。',
+    updateLogPartial: '全 {total} 件のコミットのうち {shown} 件を表示しています。',
+    viewDiff: '差分をすべて表示',
+    downloadUpdate: 'ダウンロードページへ',
+    updateLater: 'あとで',
+    updateOpenError: 'ブラウザーを開けませんでした。もう一度お試しください。',
     appSubtitle: 'for Codex',
     addApiKey: 'APIキーを追加',
     importKeys: 'インポート',
@@ -783,7 +828,98 @@ function applyStaticText() {
     node.placeholder = t(node.dataset.i18nPlaceholder);
   });
   $('languageSelect').value = languageMode();
+  renderUpdateStatus();
 }
+
+let installedVersion = '';
+let availableUpdate = null;
+let updateStatus = 'updateChecking';
+let checkingUpdate = false;
+let autoPromptPending = false;
+
+function renderUpdateStatus() {
+  const tag = availableUpdate?.tag;
+  $('versionButton').setAttribute('aria-label', `${installedVersion} · ${t('checkUpdates')}`);
+  $('updateTitle').textContent = t(tag ? 'updateAvailable' : 'checkUpdates');
+  $('updateStatus').textContent = tag
+    ? t('updatePrompt', { current: installedVersion, latest: tag })
+    : t(updateStatus, { version: installedVersion });
+  $('updateDismiss').textContent = t(tag ? 'updateLater' : 'close');
+  $('updateDownload').hidden = $('updateChanges').hidden = !tag;
+  if (!tag) return;
+  const { commits, totalCommits } = availableUpdate;
+  const summary = $('updateSummary');
+  summary.hidden = totalCommits > 0 && commits.length === totalCommits;
+  if (!summary.hidden) {
+    const key = totalCommits === null ? 'updateLogFailed' : totalCommits === 0 ? 'updateLogEmpty' : 'updateLogPartial';
+    summary.textContent = t(key, { shown: commits.length, total: totalCommits });
+  }
+}
+
+function showPendingUpdate() {
+  if (!autoPromptPending || checkingUpdate || document.querySelector('dialog[open]')) return;
+  autoPromptPending = false;
+  $('updateDialog').showModal();
+}
+
+document.addEventListener('close', showPendingUpdate, true);
+
+async function checkForUpdate(manual) {
+  if (manual) {
+    autoPromptPending = false;
+    $('updateOpenError').hidden = true;
+    $('updateDialog').showModal();
+  }
+  if (checkingUpdate) return;
+  checkingUpdate = true;
+  autoPromptPending = !manual;
+  availableUpdate = null;
+  updateStatus = 'updateChecking';
+  renderUpdateStatus();
+  try {
+    availableUpdate = await window.keydock.checkForUpdate();
+    updateStatus = 'updateCurrent';
+    if (availableUpdate) {
+      $('updateCommits').replaceChildren(...availableUpdate.commits.map((message) => {
+        const item = document.createElement('li');
+        item.textContent = message;
+        return item;
+      }));
+      $('updateCommits').hidden = availableUpdate.commits.length === 0;
+    }
+  } catch {
+    updateStatus = 'updateFailed';
+  } finally {
+    checkingUpdate = false;
+    autoPromptPending = autoPromptPending && Boolean(availableUpdate);
+    $('versionButton').classList.toggle('has-update', Boolean(availableUpdate));
+    renderUpdateStatus();
+    showPendingUpdate();
+  }
+}
+
+async function openUpdatePage(page) {
+  if (!availableUpdate) return;
+  try {
+    await window.keydock.openUpdatePage(availableUpdate.tag, page);
+    $('updateOpenError').hidden = true;
+    if (page === 'release') $('updateDialog').close();
+  } catch {
+    $('updateOpenError').hidden = false;
+  }
+}
+
+async function initUpdates() {
+  if (!window.keydock?.appVersion) return;
+  installedVersion = await window.keydock.appVersion();
+  $('versionButton').textContent = installedVersion;
+  $('versionButton').hidden = false;
+  await checkForUpdate(false);
+}
+
+$('versionButton').addEventListener('click', () => checkForUpdate(true));
+$('updateDownload').addEventListener('click', () => openUpdatePage('release'));
+$('updateCompare').addEventListener('click', () => openUpdatePage('compare'));
 
 function requireBridge() {
   if (window.keydock && typeof window.keydock.addKey === 'function') return true;
@@ -2025,6 +2161,7 @@ updateRevealIcon();
 updateEditRevealIcon();
 syncActionControls();
 $('message').textContent = t('footerMessage');
+initUpdates().catch((error) => console.error(error));
 boot().catch((error) => {
   $('message').textContent = errorText(error);
   setBusy(false);

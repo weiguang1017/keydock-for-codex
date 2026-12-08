@@ -59,7 +59,11 @@ jobs:
         run: cargo install tauri-cli --locked
 
       - name: Build Tauri bundle
-        run: cargo tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
+        shell: bash
+        run: |
+          config="$RUNNER_TEMP/keydock-version.json"
+          jq -n --arg version "${GITHUB_REF_NAME#v}" '{version: $version}' > "$config"
+          cargo tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} --config "$config"
 
       - name: Collect macOS artifacts
         if: runner.os == 'macOS'

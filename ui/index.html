@@ -12,7 +12,10 @@
         <div class="brand">
           <div class="mark">K</div>
           <div class="brand-text">
-            <h1>Keydock</h1>
+            <div class="brand-heading">
+              <h1>Keydock</h1>
+              <button id="versionButton" class="version-button" type="button" data-i18n-title="checkUpdates" aria-haspopup="dialog" hidden></button>
+            </div>
             <p data-i18n="appSubtitle">for Codex</p>
           </div>
         </div>
@@ -65,6 +68,24 @@
         <p id="message" data-i18n="footerMessage">Terminal Codex sessions must be reopened after switching.</p>
       </footer>
     </div>
+
+    <dialog id="updateDialog" aria-labelledby="updateTitle">
+      <form method="dialog">
+        <h3 id="updateTitle" data-i18n="checkUpdates">Check for updates</h3>
+        <p id="updateStatus" class="dialog-note" role="status"></p>
+        <div id="updateChanges" hidden>
+          <h4 data-i18n="updateChanges">Changes since your version</h4>
+          <ul id="updateCommits" tabindex="0"></ul>
+          <p id="updateSummary" class="dialog-note"></p>
+          <button id="updateCompare" class="update-link" type="button" data-i18n="viewDiff">View full comparison</button>
+        </div>
+        <p id="updateOpenError" class="dialog-note" role="alert" data-i18n="updateOpenError" hidden></p>
+        <menu>
+          <button id="updateDismiss" type="submit" autofocus></button>
+          <button id="updateDownload" type="button" class="primary" data-i18n="downloadUpdate" hidden>Go to download</button>
+        </menu>
+      </form>
+    </dialog>
 
     <dialog id="addDialog">
       <form method="dialog">
