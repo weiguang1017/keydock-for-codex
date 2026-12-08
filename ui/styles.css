@@ -758,13 +758,15 @@ button:disabled {
 /* ---------- Dialogs ---------- */
 
 dialog {
-  width: min(460px, calc(100vw - 40px));
+  width: min(520px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
   border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 22px;
+  border-radius: 16px;
+  padding: 24px;
   background: var(--surface);
   color: var(--ink);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 24px 72px rgba(0, 0, 0, 0.28);
 }
 
 dialog::backdrop {
@@ -817,6 +819,11 @@ label span {
   min-width: 0;
   line-height: 1.45;
   overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  max-height: min(30vh, 240px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
 }
 
 .dialog-status::before {
@@ -861,7 +868,21 @@ label span {
   50% { opacity: 0.3; }
 }
 
-menu {
+#addDetails summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+#addDetailBody {
+  margin-top: 6px;
+  max-height: min(16vh, 120px);
+}
+
+dialog menu {
+  position: sticky;
+  bottom: 0;
+  background: var(--surface);
   display: flex;
   justify-content: flex-end;
   gap: 10px;

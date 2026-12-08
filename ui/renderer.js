@@ -2,6 +2,7 @@ let keys = [];
 let busy = false;
 let filterText = '';
 let draftValidation = null;
+let manualProbeRequired = false;
 let editModelListing = null;
 let editingId = null;
 let codexInfo = null;
@@ -128,21 +129,22 @@ const translations = {
     notNetworkVerified: 'Network not verified',
     noModels: 'No models reported yet',
     noMatchingModels: 'No matching models. You can type a model name manually.',
-    keyWillBeChecked: 'Test the key to load available models, then add it to Keydock.',
+    keyWillBeChecked: 'Load the model list, then choose a model. Check client support from the saved key’s card.',
     footerMessage: 'Terminal Codex sessions must be reopened after switching.',
-    checkingBeforeSave: 'Checking key before saving...',
-    testingDraft: 'Testing key...',
-    testPassed: 'Key is valid. Models loaded.',
-    testFailed: 'Key test failed.',
+    checkingBeforeSave: 'Saving key...',
+    testingDraft: 'Testing the selected model...',
     fetchModels: 'Fetch models',
     fetchingModels: 'Fetching models and checking key...',
     modelsFetched: 'Key accepted by the models endpoint. Loaded {count} models.',
     modelListingEmpty: 'Key accepted by the models endpoint, but no models were returned. You can enter a model manually.',
-    fetchModelsFailed: 'Could not fetch models.',
+    fetchModelsFailed: 'Could not load the model list. Check the Base URL and try again.',
+    catalogDenied: 'Access denied (HTTP {code}). Check the key and its model-list permissions.',
+    catalogMissing: 'Model list unavailable. Enter a model name and test it directly.',
+    modelUnavailable: 'This account cannot use {model}. Select another model and test again.',
+    modelProbeFailed: 'Model test failed. Check the model name and try again.',
     fetchModelsNote: 'Fetch models to check the key and load the platform\'s model list. Use Check on the key card to test client inference.',
-    testBeforeAdd: 'Test this key before adding it.',
-    modelRequiredManual: 'No models were returned. Type a model name manually, then test again.',
-    savedValidated: 'Key saved and validated.',
+    modelRequiredManual: 'Enter a model name before adding this key.',
+    savedValidated: 'Key saved.',
     savingDetails: 'Saving details...',
     detailsSaved: 'Details saved.',
     checkingKey: 'Checking key...',
@@ -178,7 +180,6 @@ const translations = {
     noBridge: 'Desktop bridge is unavailable. Launch the built app, not the browser preview.',
     modelPlaceholder: 'Test to load models',
     modelInputPlaceholder: 'Select or type a model name',
-    testPassedNoModels: 'Key is valid. No models were returned — type the model name manually.',
     showKey: 'Show key',
     hideKey: 'Hide key',
     copyBaseUrl: 'Copy Base URL',
@@ -261,21 +262,22 @@ const translations = {
     notNetworkVerified: '网络未验证',
     noModels: '还没有返回模型',
     noMatchingModels: '没有匹配的模型，可手动输入模型名。',
-    keyWillBeChecked: '先测试 Key 并加载可用模型，然后再添加到 Keydock。',
+    keyWillBeChecked: '获取模型列表后选择模型。保存后，可在 Key 卡片上检测各客户端能否调用该模型。',
     footerMessage: '切换后需要重新打开终端里的 Codex 会话。',
-    checkingBeforeSave: '正在检查 Key，检查通过后保存...',
+    checkingBeforeSave: '正在保存 Key...',
     testingDraft: '正在测试 Key...',
-    testPassed: 'Key 可用，已加载模型。',
-    testFailed: 'Key 测试失败。',
     fetchModels: '获取模型',
     fetchingModels: '正在获取模型并校验 Key...',
     modelsFetched: 'Key 已通过模型接口校验，获取到 {count} 个模型。',
     modelListingEmpty: 'Key 已通过模型接口校验，但平台未返回模型，可手动输入模型名。',
-    fetchModelsFailed: '获取模型失败。',
+    fetchModelsFailed: '获取模型列表失败，请检查 Base URL 后重试。',
+    catalogDenied: '模型接口拒绝访问（HTTP {code}）。请检查 Key 和模型列表访问权限。',
+    catalogMissing: '此地址未提供模型列表。请手动输入模型名称，然后点击“测试”。',
+    modelUnavailable: '当前账号无法调用 {model}。请选择其他模型后重新检测。',
+    modelProbeFailed: '模型调用失败。请检查模型名称和该 Key 的模型权限后重试。',
     fetchModelsNote: '获取模型可校验 Key 并读取平台模型列表；实际调用状态请使用卡片上的“检测”。',
-    testBeforeAdd: '请先测试这个 Key，再添加。',
-    modelRequiredManual: '没有获取到模型列表，请手动输入模型名后再测试。',
-    savedValidated: 'Key 已保存并验证通过。',
+    modelRequiredManual: '添加前请填写模型名称。',
+    savedValidated: 'Key 已保存。',
     savingDetails: '正在保存信息...',
     detailsSaved: '信息已保存。',
     checkingKey: '正在检查 Key...',
@@ -311,7 +313,6 @@ const translations = {
     noBridge: '桌面桥接不可用。请启动你构建出的 app，而不是浏览器预览页。',
     modelPlaceholder: '测试后加载模型',
     modelInputPlaceholder: '选择或手动输入模型名',
-    testPassedNoModels: 'Key 可用。未自动获取到模型，请手动输入模型名。',
     showKey: '显示明文',
     hideKey: '隐藏',
     copyBaseUrl: '复制 Base URL',
@@ -394,21 +395,22 @@ const translations = {
     notNetworkVerified: 'ネットワーク未確認',
     noModels: 'モデルはまだ取得されていません',
     noMatchingModels: '一致するモデルがありません。モデル名を手動で入力できます。',
-    keyWillBeChecked: 'キーをテストして利用可能なモデルを読み込み、その後 Keydock に追加します。',
+    keyWillBeChecked: 'モデル一覧を取得してモデルを選択します。保存後、キーカードで各クライアントの対応を確認できます。',
     footerMessage: '切替後、ターミナルの Codex セッションは開き直してください。',
-    checkingBeforeSave: '保存前にキーを確認しています...',
+    checkingBeforeSave: 'キーを保存しています...',
     testingDraft: 'キーをテストしています...',
-    testPassed: 'キーは有効です。モデルを読み込みました。',
-    testFailed: 'キーテストに失敗しました。',
     fetchModels: 'モデルを取得',
     fetchingModels: 'モデルを取得してキーを確認しています...',
     modelsFetched: 'モデル API でキーを確認しました。{count} 個のモデルを取得しました。',
     modelListingEmpty: 'モデル API でキーを確認しましたが、モデルは返されませんでした。モデル名を手動入力できます。',
-    fetchModelsFailed: 'モデルを取得できませんでした。',
+    fetchModelsFailed: 'モデル一覧を取得できませんでした。Base URL を確認してください。',
+    catalogDenied: 'アクセスが拒否されました（HTTP {code}）。キーと一覧のアクセス権を確認してください。',
+    catalogMissing: 'モデル一覧を取得できません。モデル名を入力してテストしてください。',
+    modelUnavailable: 'このアカウントで {model} は利用できません。別のモデルを選んでテストしてください。',
+    modelProbeFailed: 'モデルのテストに失敗しました。モデル名と利用権限を確認してください。',
     fetchModelsNote: 'モデルを取得してキーとモデル一覧を確認します。実際の推論はキーカードの「確認」でテストしてください。',
-    testBeforeAdd: '追加する前にこのキーをテストしてください。',
-    modelRequiredManual: 'モデル一覧を取得できませんでした。モデル名を手動入力してから再テストしてください。',
-    savedValidated: 'キーを保存し、確認しました。',
+    modelRequiredManual: '追加する前にモデル名を入力してください。',
+    savedValidated: 'キーを保存しました。',
     savingDetails: '詳細を保存しています...',
     detailsSaved: '詳細を保存しました。',
     checkingKey: 'キーを確認しています...',
@@ -444,7 +446,6 @@ const translations = {
     noBridge: 'デスクトップブリッジが使えません。ブラウザプレビューではなく、ビルドした app を起動してください。',
     modelPlaceholder: 'テスト後にモデルを読み込み',
     modelInputPlaceholder: 'モデルを選択または入力',
-    testPassedNoModels: 'キーは有効です。モデルが取得できませんでした。モデル名を手動で入力してください。',
     showKey: 'キーを表示',
     hideKey: 'キーを隠す',
     copyBaseUrl: 'Base URLをコピー',
@@ -796,8 +797,11 @@ function updateBusyIndicator() {
 }
 
 function syncActionControls() {
-  $('confirmAdd').disabled = busy || draftTestRunning || !draftValidation?.valid;
-  $('validateNewButton').disabled = busy || draftTestRunning;
+  $('confirmAdd').disabled = busy || draftTestRunning || !draftValidation?.valid || !$('newModelField').value.trim();
+  const draftAction = manualProbeRequired ? 'test' : 'fetchModels';
+  $('validateNewButton').dataset.i18n = draftAction;
+  $('validateNewButton').textContent = t(draftAction);
+  $('validateNewButton').disabled = busy || draftTestRunning || (manualProbeRequired && !$('newModelField').value.trim());
   $('validateNewButton').setAttribute('aria-busy', draftTestRunning ? 'true' : 'false');
   const editButton = $('validateEditButton');
   if (editButton) {
@@ -862,7 +866,7 @@ function isKeyInUse(key) {
 }
 
 function isNetworkVerified(key) {
-  return !!(key?.available || supportedClientIdsForKey(key).length > 0);
+  return supportedClientIdsForKey(key).length > 0 || (!!key?.available && !key.modelCatalogCheckedAt);
 }
 
 function isClientVerified(key, client) {
@@ -871,7 +875,7 @@ function isClientVerified(key, client) {
 }
 
 function wasNetworkChecked(key) {
-  if (String(key?.lastValidatedAt || key?.clientSupportCheckedAt || '').trim()) return true;
+  if (key?.clientSupportCheckedAt || (key?.lastValidatedAt && !key.modelCatalogCheckedAt)) return true;
   return CLIENT_OPTIONS.some((option) => wasClientChecked(key, option.id));
 }
 
@@ -1275,7 +1279,7 @@ function selectComboOption(combo, option) {
   if (!input || !option) return;
   if (input.value !== option.dataset.value) {
     input.value = option.dataset.value || '';
-    // Programmatic selection must invalidate a test of the previous model too.
+    // Apply the same validation rules as a typed change.
     input.dispatchEvent(new Event('input', { bubbles: true }));
   }
   closeCombo(combo);
@@ -1358,11 +1362,18 @@ function setModelOptions(input, models, selectedModel) {
 
 /* ---------- Add dialog ---------- */
 
-function draftFingerprint() {
-  return [$('newBaseUrl').value.trim(), $('newKey').value.trim(), $('newModelField').value.trim()].join('\n');
+function modelFailureSummary(result, model) {
+  const detail = String(result?.message || '');
+  if (model && /model.{0,180}is not supported by any configured account|model_not_found|不支持所选模型/i.test(detail)) {
+    return t('modelUnavailable', { model });
+  }
+  return t('modelProbeFailed');
 }
 
-function setAddStatus(text, state = '') {
+function setAddStatus(text, state = '', detail = '') {
+  $('addDetails').open = false;
+  $('addDetails').classList.toggle('hidden', !detail);
+  $('addDetailBody').textContent = detail;
   const node = $('addStatus');
   if (!node) return;
   if (!text) {
@@ -1376,20 +1387,13 @@ function setAddStatus(text, state = '') {
 
 function clearDraftValidation({ resetModels = false } = {}) {
   draftTestSeq += 1;
-  const manualModel = $('newModelField').value.trim();
   draftValidation = null;
-  if (resetModels) setModelOptions($('newModelField'), [], manualModel);
+  if (resetModels) {
+    manualProbeRequired = false;
+    setModelOptions($('newModelField'), [], '');
+  }
   setAddStatus('');
   syncActionControls();
-}
-
-function needsManualModel(result) {
-  const message = String(result?.message || '').toLowerCase();
-  return message.includes('model is required') || message.includes('required to probe client support');
-}
-
-function setDraftModels(models, selectedModel = '') {
-  setModelOptions($('newModelField'), models, selectedModel);
 }
 
 async function testDraftKey() {
@@ -1415,41 +1419,42 @@ async function testDraftKey() {
     setAddStatus(t('missingApiKey'), 'bad');
     return null;
   }
-  setAddStatus(t('testingDraft'), 'pending');
-  // Probe with exactly what is typed in the form; do not refresh the list (that
-  // would trigger a profile sync and is unrelated to testing a draft key).
+  const probeModel = manualProbeRequired ? $('newModelField').value.trim() : '';
+  if (manualProbeRequired && !probeModel) return null;
+  setAddStatus(t(probeModel ? 'testingDraft' : 'fetchingModels'), 'pending');
   const token = ++draftTestSeq;
   draftTestActive = token;
-  const fingerprint = draftFingerprint();
   try {
     setDraftTesting(true);
-    $('message').textContent = t('testingDraft');
-    const model = $('newModelField').value.trim();
-    const result = await window.keydock.testDraftKey({ baseUrl, apiKey, model });
-    if (token !== draftTestSeq || fingerprint !== draftFingerprint()) return null;
-    if (result?.models?.length) setDraftModels(result.models, model || result.model || '');
+    const result = probeModel
+      ? await window.keydock.testDraftKey({ baseUrl, apiKey, model: probeModel })
+      : await window.keydock.fetchKeyModels({ baseUrl, apiKey });
+    if (token !== draftTestSeq) return null;
     if (!result?.valid) {
       clearDraftValidation();
-      if (!model && needsManualModel(result)) {
-        $('newModelField').focus();
-        setAddStatus(t('modelRequiredManual'), 'bad');
-        return null;
-      }
-      setAddStatus(result?.message || t('testFailed'), 'bad');
+      const code = result?.statusCode;
+      if (!probeModel && [404, 405].includes(code)) manualProbeRequired = true;
+      const summary = probeModel ? modelFailureSummary(result, probeModel)
+        : manualProbeRequired ? t('catalogMissing')
+        : [401, 403].includes(code) ? t('catalogDenied', { code }) : t('fetchModelsFailed');
+      setAddStatus(summary, 'bad', result?.message);
       return null;
     }
-    setDraftModels(result.models || [], result.model || '');
-    draftValidation = { ...result, fingerprint: draftFingerprint() };
-    const modelCount = Array.isArray(result.models) ? result.models.length : 0;
-    setAddStatus(
-      modelCount > 0 ? `${t('testPassed')} (${t('modelsBadge', { count: modelCount })})` : t('testPassedNoModels'),
-      'ok'
-    );
+    const models = result.models || [];
+    const input = $('newModelField');
+    setModelOptions(input, models, probeModel || input.value.trim());
+    draftValidation = result;
+    if (probeModel) {
+      const clients = result.supportedClients.map(id => clientOption(id)?.label || id);
+      setAddStatus(t('clientValid', { client: clients.join(', ') }), 'ok');
+    } else {
+      setAddStatus(models.length ? t('modelsFetched', { count: models.length }) : t('modelListingEmpty'), 'ok');
+    }
     return result;
   } catch (error) {
     if (token === draftTestSeq) {
       clearDraftValidation();
-      setAddStatus(errorText(error, 'testFailed'), 'bad');
+      setAddStatus(t(probeModel ? 'modelProbeFailed' : 'fetchModelsFailed'), 'bad', errorText(error));
     }
     return null;
   } finally {
@@ -1465,18 +1470,21 @@ async function addDraftKey() {
   const baseUrl = requireValue('newBaseUrl', 'missingBaseUrl');
   const apiKey = requireValue('newKey', 'missingApiKey');
   if (!label || !baseUrl || !apiKey) return null;
-  if (!draftValidation?.valid || draftValidation.fingerprint !== draftFingerprint()) {
-    setAddStatus(t('testBeforeAdd'), 'pending');
-    await testDraftKey();
-    if (!draftValidation?.valid || draftValidation.fingerprint !== draftFingerprint()) return null;
+  if (!draftValidation?.valid) return null;
+  const model = $('newModelField').value.trim();
+  if (!model) {
+    $('newModelField').focus();
+    setAddStatus(t('modelRequiredManual'), 'bad');
+    syncActionControls();
+    return null;
   }
   if (!requireBridge()) return null;
   return withAction(t('checkingBeforeSave'), () => window.keydock.addKey({
     label,
     baseUrl,
     apiKey,
-    model: $('newModelField').value,
-    validation: draftValidation
+    model,
+    validation: { ...draftValidation, model }
   }));
 }
 
@@ -1700,7 +1708,7 @@ async function checkKeyClient(id, client) {
     await refresh();
     $('message').textContent = result?.supportedClients?.includes(client)
       ? t('clientValid', { client: option.label })
-      : (result?.message || t('actionFailed'));
+      : modelFailureSummary(result, key?.model);
   } catch (error) {
     $('message').textContent = errorText(error);
   } finally {
@@ -1843,7 +1851,10 @@ $('detailClose').addEventListener('click', () => {
 for (const id of ['newBaseUrl', 'newKey']) {
   $(id).addEventListener('input', () => clearDraftValidation({ resetModels: true }));
 }
-$('newModelField').addEventListener('input', clearDraftValidation);
+$('newModelField').addEventListener('input', () => {
+  if (manualProbeRequired) clearDraftValidation();
+  else syncActionControls();
+});
 
 for (const id of ['editBaseUrl', 'editKey']) {
   $(id).addEventListener('input', () => {

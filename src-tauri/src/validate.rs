@@ -16,6 +16,8 @@ pub struct ValidationResult {
     pub message: String,
     pub models: Vec<String>,
     #[serde(default)]
+    pub catalog_only: bool,
+    #[serde(default)]
     pub supported_clients: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub client_support_probes: Vec<String>,
@@ -32,6 +34,7 @@ impl ValidationResult {
             status_code: 200,
             message: message.into(),
             models,
+            catalog_only: false,
             supported_clients: Vec::new(),
             client_support_probes: Vec::new(),
             client_messages: HashMap::new(),
@@ -45,6 +48,7 @@ impl ValidationResult {
             status_code,
             message: message.into(),
             models,
+            catalog_only: false,
             supported_clients: Vec::new(),
             client_support_probes: Vec::new(),
             client_messages: HashMap::new(),

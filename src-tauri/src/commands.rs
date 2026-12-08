@@ -170,7 +170,9 @@ fn fetch_key_models_from_store(
     };
     // Discovery authenticates against /models only. It must never trigger an
     // inference, a CLI process, a profile sync or a check of the selected model.
-    validate_key(&key, base_url)
+    let mut result = validate_key(&key, base_url);
+    result.catalog_only = result.valid;
+    result
 }
 
 #[tauri::command]
@@ -1274,9 +1276,6 @@ fn codex_probe_args(temp_dir: &Path, model: &str) -> Vec<String> {
 }
 
 fn assess_codex_cli_output(output: &CommandRun) -> Result<(), String> {
-    if !output.status_success {
-        return Err(codex_cli_failure_message(output));
-    }
     let mut completed = false;
     let mut answered = false;
     let mut last_error = None;
@@ -1307,7 +1306,10 @@ fn assess_codex_cli_output(output: &CommandRun) -> Result<(), String> {
             _ => {}
         }
     }
-    if completed && answered {
+    if !output.status_success && last_error.is_none() {
+        return Err(codex_cli_failure_message(output));
+    }
+    if output.status_success && completed && answered {
         Ok(())
     } else if let Some(error) = last_error {
         Err(format!("Codex CLI inference failed: {error}"))

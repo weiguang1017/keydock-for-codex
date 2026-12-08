@@ -203,7 +203,11 @@ impl KeydockStore {
             masked_key: mask_key(&api_key),
             model: selected_model,
             models,
-            model_catalog_checked_at: String::new(),
+            model_catalog_checked_at: if validation.catalog_only {
+                timestamp.clone()
+            } else {
+                String::new()
+            },
             supported_clients: normalize_supported_clients(validation.supported_clients.clone()),
             client_support_probes: unique_strings(validation.client_support_probes.clone()),
             client_messages: clean_client_messages(validation.client_messages.clone()),
